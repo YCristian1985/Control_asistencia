@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f4c75" />
+  <meta name="description" content="Control de horas de enfermería" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Hospital del Día MediValle" />
+  <title>Hospital del Día MediValle · Control de Asistencia</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0f4c75;
+      --teal: #1b6ca8;
+      --accent: #00d4aa;
+      --accent2: #ff6b6b;
+      --night: #e8a020;
+      --weekend: #c155f5;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #1a2533;
+      --muted: #6b7a8d;
+      --border: #dde3ed;
+      --success: #00c897;
+      --danger: #ff4757;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--teal) 100%);
+      padding: 20px 20px 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      background: rgba(0,212,170,0.12);
+      top: -80px; right: -60px;
+    }
+    header::after {
+      content: '';
+      position: absolute;
+      width: 180px; height: 180px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.06);
+      bottom: 10px; left: -50px;
+    }
+    .header-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      position: relative;
+      z-index: 1;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: var(--accent);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .logo-text { color: #fff; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; }
+    .logo-sub { color: rgba(255,255,255,0.6); font-size: 0.75rem; }
+    .today-pill {
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      text-align: right;
+    }
+    .today-pill span { display: block; font-size: 0.7rem; opacity: 0.7; }
+
+    /* ── QUICK ACTIONS CARD ── */
+    .quick-card {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 24px;
+      margin: -36px 16px 0;
+      box-shadow: 0 8px 40px rgba(15,76,117,0.18);
+      position: relative;
+      z-index: 2;
+    }
+    .quick-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--navy);
+      margin-bottom: 16px;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .btn-action {
+      border: none;
+      border-radius: 16px;
+      padding: 16px 12px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-action:active { transform: scale(0.96); }
+    .btn-action .icon { font-size: 1.8rem; }
+    .btn-entry { background: linear-gradient(135deg, #e8f8f4, #d0f5ea); color: #00a67e; }
+    .btn-exit  { background: linear-gradient(135deg, #fde8e8, #fccbcb); color: #c0392b; }
+    .btn-meal  { background: linear-gradient(135deg, #fff4e0, #ffeabb); color: #b07800; }
+    .btn-report{ background: linear-gradient(135deg, #ede8ff, #d8ccff); color: #5b2fa0; grid-column: 1/-1; flex-direction: row; justify-content: center; padding: 14px; }
+
+    .status-bar {
+      margin-top: 16px;
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #ccc;
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .status-dot.active { background: var(--success); box-shadow: 0 0 0 3px rgba(0,200,151,0.2); }
+    .status-dot.meal   { background: var(--night); box-shadow: 0 0 0 3px rgba(232,160,32,0.25); }
+
+    /* ── SECTION ── */
+    .section { padding: 24px 16px 0; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .section-head h2 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--navy);
+    }
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .month-nav button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--navy);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .month-label {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--teal);
+      min-width: 100px;
+      text-align: center;
+    }
+
+    /* ── STATS STRIP ── */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 14px 10px;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .stat-val {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      color: var(--navy);
+    }
+    .stat-val.night { color: var(--night); }
+    .stat-val.weekend { color: var(--weekend); }
+    .stat-lbl { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── RECORDS LIST ── */
+    .records-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 100px; }
+
+    .record-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border-left: 4px solid var(--teal);
+      animation: slideIn 0.3s ease;
+      position: relative;
+    }
+    .record-card.weekend { border-left-color: var(--weekend); }
+    .record-card.has-night { border-left-color: var(--night); }
+    .record-card.weekend.has-night {
+      border-left-color: var(--weekend);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+    .record-date {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--navy);
+    }
+    .badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .badge.weekend { background: #f5e6ff; color: var(--weekend); }
+    .badge.night   { background: #fff3d6; color: var(--night); }
+    .badge.normal  { background: #e6f7ff; color: var(--teal); }
+
+    .times-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .time-item { display: flex; align-items: center; gap: 5px; font-size: 0.82rem; color: var(--muted); }
+    .time-item strong { color: var(--text); }
+    .time-icon { font-size: 0.9rem; }
+
+    .record-footer {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hours-chip {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--teal);
+    }
+    .hours-chip.night { color: var(--night); }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #ccc;
+      font-size: 1.1rem;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.2s;
+    }
+    .btn-delete:hover { color: var(--danger); }
+
+    /* ── MODAL ── */
+    .overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(10,20,40,0.55);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .overlay.show { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border-radius: 28px 28px 0 0;
+      padding: 28px 20px 40px;
+      width: 100%;
+      max-width: 500px;
+      animation: slideUp 0.3s cubic-bezier(.16,1,.3,1);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+    .modal-handle {
+      width: 40px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+    .modal-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--navy);
+      margin-bottom: 20px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus { border-color: var(--teal); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .btn-submit {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--navy), var(--teal));
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-submit:active { transform: scale(0.98); }
+
+    .btn-cancel {
+      width: 100%;
+      padding: 12px;
+      background: none;
+      color: var(--muted);
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* ── REPORT MODAL ── */
+    .report-section {
+      background: var(--bg);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .report-section h3 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--navy);
+      margin-bottom: 12px;
+    }
+    .report-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .report-row:last-child { border-bottom: none; }
+    .report-row span:last-child {
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .report-row.night span:last-child { color: var(--night); }
+    .report-row.weekend span:last-child { color: var(--weekend); }
+    .report-row.total span:last-child { color: var(--teal); font-size: 1rem; }
+
+    .btn-export {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #6c3fc9, #9b59b6);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    /* ── LEGEND ── */
+    .legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .ld-normal  { background: var(--teal); }
+    .ld-night   { background: var(--night); }
+    .ld-weekend { background: var(--weekend); }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+    .empty-state .emoji { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.9rem; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 30px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      z-index: 200;
+      transition: transform 0.35s cubic-bezier(.16,1,.3,1);
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── PWA INSTALL BANNER ── */
+    .install-banner {
+      display: none;
+      background: linear-gradient(135deg, var(--accent), #00a67e);
+      color: #fff;
+      padding: 12px 16px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+    .install-banner.show { display: flex; }
+    .install-banner button {
+      margin-left: auto;
+      background: rgba(255,255,255,0.25);
+      border: none;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .install-dismiss {
+      background: none !important;
+      padding: 4px !important;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+
+<!-- PWA INSTALL BANNER -->
+<div class="install-banner" id="installBanner">
+  <span>📱</span>
+  <span>Instala Hospital del Día MediValle en tu teléfono</span>
+  <button id="installBtn">Instalar</button>
+  <button class="install-dismiss" id="dismissInstall">✕</button>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🩺</div>
+      <div>
+        <div class="logo-text">Hospital del Día MediValle</div>
+        <div class="logo-sub">Control de Asistencia</div>
+        <div class="logo-sub">Lic. Anrango Patricia</div>
+      </div>
+    </div>
+    <div class="today-pill" id="todayPill">
+      <span>Hoy</span>
+      <span id="todayDate">—</span>
+    </div>
+  </div>
+</header>
+
+<!-- QUICK ACTIONS -->
+<div class="quick-card">
+  <div class="quick-title">Registro rápido</div>
+  <div class="btn-grid">
+    <button class="btn-action btn-entry" onclick="openModal('entry')">
+      <span class="icon">🟢</span>
+      <span>Registrar Entrada</span>
+    </button>
+    <button class="btn-action btn-exit" onclick="openModal('exit')">
+      <span class="icon">🔴</span>
+      <span>Registrar Salida</span>
+    </button>
+    <button class="btn-action btn-report" onclick="openReport()">
+      <span class="icon">📊</span>
+      <span>Ver Reporte Mensual</span>
+    </button>
+  </div>
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Sin turno activo</span>
+  </div>
+</div>
+
+<!-- RECORDS SECTION -->
+<div class="section">
+  <div class="section-head">
+    <h2>Registros del mes</h2>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <span class="month-label" id="monthLabel">—</span>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot ld-normal"></div> Día normal</div>
+    <div class="legend-item"><div class="legend-dot ld-night"></div> Horario nocturno (≥19:30)</div>
+    <div class="legend-item"><div class="legend-dot ld-weekend"></div> Fin de semana</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-strip">
+    <div class="stat-box">
+      <div class="stat-val" id="statTotal">0h</div>
+      <div class="stat-lbl">Horas totales</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val night" id="statNight">0h</div>
+      <div class="stat-lbl">Horas nocturnas</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val weekend" id="statWeekend">0h</div>
+      <div class="stat-lbl">Fines de semana</div>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div class="records-list" id="recordsList"></div>
+</div>
+
+<!-- ── MODAL REGISTRO ── -->
+<div class="overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">Registrar Entrada</div>
+    <div class="form-group">
+      <label>Fecha</label>
+      <input type="date" id="inputDate" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Hora de Entrada</label>
+        <input type="time" id="inputEntry" />
+      </div>
+      <div class="form-group">
+        <label>Hora de Salida</label>
+        <input type="time" id="inputExit" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Almuerzo (minutos descontados)</label>
+      <input type="number" id="inputMeal" placeholder="30" min="0" max="120" value="30" />
+    </div>
+    <div class="form-group">
+      <label>Notas</label>
+      <input type="text" id="inputNotes" placeholder="Opcional..." />
+    </div>
+    <button class="btn-submit" onclick="saveRecord()">💾 Guardar Registro</button>
+    <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+  </div>
+</div>
+
+<!-- ── MODAL REPORTE ── -->
+<div class="overlay" id="reportOverlay" onclick="closeReport(event)">
+  <div class="modal" style="max-height:90vh;overflow-y:auto;">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="reportTitle">📊 Reporte Mensual</div>
+    <div id="reportContent"></div>
+    <button class="btn-export" onclick="exportCSV()">📥 Exportar a CSV</button>
+    <button class="btn-cancel" onclick="closeReport()">Cerrar</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── HELPERS ───────────────────────────────────────────────────────────
+const NIGHT_HOUR = 19, NIGHT_MIN = 30;
+
+function pad(n){ return String(n).padStart(2,'0'); }
+
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+
+function nowStr(){
+  const d = new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function isWeekend(dateStr){
+  const d = new Date(dateStr + 'T12:00:00');
+  const day = d.getDay();
+  return day === 0 || day === 6;
+}
+
+function formatDate(dateStr){
+  const d = new Date(dateStr + 'T12:00:00');
+  const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+}
+
+function timeToMins(t){
+  if(!t) return 0;
+  const [h,m] = t.split(':').map(Number);
+  return h*60 + m;
+}
+
+function minsToHours(m){
+  const h = Math.floor(m/60);
+  const min = m%60;
+  return min ? `${h}h ${min}m` : `${h}h`;
+}
+
+// Calcula cuántos minutos caen en horario nocturno (>=19:30) de un tramo entry→exit (mismo día simplificado)
+function calcNightMins(entry, exit, mealMins){
+  if(!entry || !exit) return 0;
+  const nightStart = NIGHT_HOUR*60 + NIGHT_MIN;
+  const entryM = timeToMins(entry);
+  let exitM  = timeToMins(exit);
+  if(exitM <= entryM) exitM += 24*60; // turno que cruza medianoche
+  const totalWorked = exitM - entryM - mealMins;
+  if(totalWorked <= 0) return 0;
+  // Zona nocturna: desde nightStart hasta fin del turno
+  const nightStartEff = Math.max(nightStart, entryM);
+  if(nightStartEff >= exitM) return 0;
+  return exitM - nightStartEff;
+}
+
+// ─── STORAGE ───────────────────────────────────────────────────────────
+function loadRecords(){
+  return JSON.parse(localStorage.getItem('nt_records') || '[]');
+}
+function saveRecords(r){
+  localStorage.setItem('nt_records', JSON.stringify(r));
+}
+
+// ─── STATE ─────────────────────────────────────────────────────────────
+let currentYear  = new Date().getFullYear();
+let currentMonth = new Date().getMonth(); // 0-indexed
+let currentMode  = 'entry';
+
+// ─── INIT ──────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date();
+  document.getElementById('todayDate').textContent =
+    today.toLocaleDateString('es-EC',{weekday:'short', day:'numeric', month:'short'});
+  updateMonthLabel();
+  renderRecords();
+  updateStatus();
+});
+
+// ─── MONTH NAV ─────────────────────────────────────────────────────────
+function changeMonth(dir){
+  currentMonth += dir;
+  if(currentMonth > 11){ currentMonth = 0; currentYear++; }
+  if(currentMonth < 0) { currentMonth = 11; currentYear--; }
+  updateMonthLabel();
+  renderRecords();
+}
+
+function updateMonthLabel(){
+  const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                  'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('monthLabel').textContent = `${months[currentMonth]} ${currentYear}`;
+}
+
+// ─── RENDER ────────────────────────────────────────────────────────────
+function renderRecords(){
+  const allRecords = loadRecords();
+  const filtered = allRecords
+    .filter(r => {
+      const d = new Date(r.date + 'T12:00:00');
+      return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+    })
+    .sort((a,b) => b.date.localeCompare(a.date));
+
+  const list = document.getElementById('recordsList');
+  list.innerHTML = '';
+
+  if(filtered.length === 0){
+    list.innerHTML = `<div class="empty-state">
+      <div class="emoji">📋</div>
+      <p>Sin registros este mes.<br>¡Empieza registrando tu entrada!</p>
+    </div>`;
+  } else {
+    filtered.forEach(r => {
+      const wend = isWeekend(r.date);
+      const entryM = timeToMins(r.entry);
+      const exitM  = r.exit ? timeToMins(r.exit) : 0;
+      const meal   = parseInt(r.meal)||0;
+      const nightMins = r.exit ? calcNightMins(r.entry, r.exit, meal) : 0;
+      const hasNight = nightMins > 0;
+      let totalMins = r.exit ? (timeToMins(r.exit) - entryM - meal) : 0;
+      if(totalMins < 0) totalMins += 24*60;
+      const normalMins = Math.max(0, totalMins - nightMins);
+
+      const card = document.createElement('div');
+      card.className = `record-card${wend?' weekend':''}${hasNight?' has-night':''}`;
+      card.innerHTML = `
+        <div class="record-top">
+          <div class="record-date">${formatDate(r.date)}</div>
+          <div class="badge-row">
+            ${wend ? '<span class="badge weekend">🏖️ Fin de semana</span>' : ''}
+            ${hasNight ? '<span class="badge night">🌙 Nocturno</span>' : ''}
+            ${!wend && !hasNight ? '<span class="badge normal">☀️ Normal</span>' : ''}
+          </div>
+        </div>
+        <div class="times-row">
+          <div class="time-item"><span class="time-icon">🟢</span> Entrada: <strong>${r.entry||'—'}</strong></div>
+          <div class="time-item"><span class="time-icon">🔴</span> Salida: <strong>${r.exit||'—'}</strong></div>
+          ${r.meal ? `<div class="time-item"><span class="time-icon">🍽️</span> Almuerzo: <strong>${r.meal} min</strong></div>` : ''}
+        </div>
+        ${r.notes ? `<div style="margin-top:8px;font-size:0.8rem;color:var(--muted)">📝 ${r.notes}</div>` : ''}
+        <div class="record-footer">
+          <div>
+            ${r.exit ? `<span class="hours-chip">⏱ Total: ${minsToHours(totalMins)}</span>` : '<span style="color:var(--muted);font-size:0.82rem">Turno en curso...</span>'}
+            ${hasNight && r.exit ? `&nbsp;&nbsp;<span class="hours-chip night">🌙 ${minsToHours(nightMins)}</span>` : ''}
+          </div>
+          <button class="btn-delete" onclick="deleteRecord('${r.id}')">🗑</button>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  // Stats
+  let totMins=0, nightMinsTotal=0, weekendMins=0;
+  filtered.forEach(r => {
+    if(!r.exit) return;
+    const meal = parseInt(r.meal)||0;
+    let t = timeToMins(r.exit) - timeToMins(r.entry) - meal;
+    if(t < 0) t += 24*60;
+    totMins += t;
+    const nm = calcNightMins(r.entry, r.exit, meal);
+    nightMinsTotal += nm;
+    if(isWeekend(r.date)) weekendMins += t;
+  });
+
+  document.getElementById('statTotal').textContent   = minsToHours(totMins);
+  document.getElementById('statNight').textContent   = minsToHours(nightMinsTotal);
+  document.getElementById('statWeekend').textContent = minsToHours(weekendMins);
+}
+
+// ─── STATUS BAR ────────────────────────────────────────────────────────
+function updateStatus(){
+  const records = loadRecords();
+  const todayRec = records.find(r => r.date === todayStr());
+  const dot  = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  if(!todayRec){ dot.className='status-dot'; text.textContent='Sin turno activo hoy'; return; }
+  if(todayRec.entry && !todayRec.exit){
+    dot.className='status-dot active';
+    text.textContent = `Turno activo desde ${todayRec.entry}`;
+  } else if(todayRec.exit){
+    dot.className='status-dot';
+    text.textContent = `Turno completado · ${todayRec.entry} → ${todayRec.exit}`;
+  }
+}
+
+// ─── MODAL REGISTRO ────────────────────────────────────────────────────
+function openModal(mode){
+  currentMode = mode;
+  const titles = { entry:'🟢 Registrar Entrada', exit:'🔴 Registrar Salida', meal:'🍽️ Almuerzo / Descanso' };
+  document.getElementById('modalTitle').textContent = titles[mode];
+  document.getElementById('inputDate').value = todayStr();
+  document.getElementById('inputEntry').value = mode==='exit' ? '' : nowStr();
+  document.getElementById('inputExit').value  = mode==='exit' ? nowStr() : '';
+  document.getElementById('inputMeal').value  = '30';
+  document.getElementById('inputNotes').value = '';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal(e){
+  if(!e || e.target===document.getElementById('modalOverlay'))
+    document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function saveRecord(){
+  const date  = document.getElementById('inputDate').value;
+  const entry = document.getElementById('inputEntry').value;
+  const exit  = document.getElementById('inputExit').value;
+  const meal  = document.getElementById('inputMeal').value;
+  const notes = document.getElementById('inputNotes').value;
+
+  if(!date){ showToast('⚠️ Selecciona una fecha'); return; }
+  if(!entry){ showToast('⚠️ Ingresa la hora de entrada'); return; }
+
+  const records = loadRecords();
+  const existing = records.findIndex(r => r.date === date);
+
+  const record = {
+    id: existing >= 0 ? records[existing].id : Date.now().toString(),
+    date, entry, exit, meal, notes
+  };
+
+  if(existing >= 0) records[existing] = record;
+  else records.push(record);
+
+  saveRecords(records);
+  document.getElementById('modalOverlay').classList.remove('show');
+  renderRecords();
+  updateStatus();
+  showToast('✅ Registro guardado');
+}
+
+// ─── DELETE ────────────────────────────────────────────────────────────
+function deleteRecord(id){
+  if(!confirm('¿Eliminar este registro?')) return;
+  const records = loadRecords().filter(r => r.id !== id);
+  saveRecords(records);
+  renderRecords();
+  updateStatus();
+  showToast('🗑️ Registro eliminado');
+}
+
+// ─── REPORT ────────────────────────────────────────────────────────────
+function openReport(){
+  const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                  'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('reportTitle').textContent = `📊 Reporte ${months[currentMonth]} ${currentYear}`;
+
+  const allRecords = loadRecords();
+  const filtered = allRecords
+    .filter(r => {
+      const d = new Date(r.date + 'T12:00:00');
+      return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+    }).sort((a,b) => a.date.localeCompare(b.date));
+
+  let totalMins=0, nightMinsAll=0, weekendMinsAll=0, normalMinsAll=0, days=0, wdays=0;
+
+  const rows = filtered.map(r => {
+    if(!r.exit) return '';
+    days++;
+    const meal = parseInt(r.meal)||0;
+    let t = timeToMins(r.exit) - timeToMins(r.entry) - meal;
+    if(t < 0) t += 24*60;
+    const nm = calcNightMins(r.entry, r.exit, meal);
+    const isWend = isWeekend(r.date);
+    totalMins += t;
+    nightMinsAll += nm;
+    if(isWend){ weekendMinsAll += t; wdays++; }
+    normalMinsAll += (t - nm);
+    return `<div class="report-row">
+      <span>${formatDate(r.date)} ${isWend?'🏖️':''}</span>
+      <span>${minsToHours(t)}${nm>0?` 🌙${minsToHours(nm)}`:''}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('reportContent').innerHTML = `
+    <div class="report-section">
+      <h3>📅 Detalle de días</h3>
+      ${rows || '<p style="color:var(--muted);font-size:0.85rem;">Sin registros completos.</p>'}
+    </div>
+    <div class="report-section">
+      <h3>📈 Resumen</h3>
+      <div class="report-row total"><span>⏱ Total horas trabajadas</span><span>${minsToHours(totalMins)}</span></div>
+      <div class="report-row normal"><span>☀️ Horas en horario normal</span><span>${minsToHours(normalMinsAll)}</span></div>
+      <div class="report-row night"><span>🌙 Horas nocturnas (≥19:30)</span><span>${minsToHours(nightMinsAll)}</span></div>
+      <div class="report-row weekend"><span>🏖️ Horas en fin de semana</span><span>${minsToHours(weekendMinsAll)}</span></div>
+      <div class="report-row"><span>📆 Días trabajados</span><span>${days}</span></div>
+      <div class="report-row"><span>🏖️ Días fin de semana</span><span>${wdays}</span></div>
+    </div>
+  `;
+  document.getElementById('reportOverlay').classList.add('show');
+}
+
+function closeReport(e){
+  if(!e || e.target===document.getElementById('reportOverlay'))
+    document.getElementById('reportOverlay').classList.remove('show');
+}
+
+// ─── EXPORT CSV ────────────────────────────────────────────────────────
+function exportCSV(){
+  const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                  'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const allRecords = loadRecords();
+  const filtered = allRecords
+    .filter(r => {
+      const d = new Date(r.date + 'T12:00:00');
+      return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+    }).sort((a,b) => a.date.localeCompare(b.date));
+
+  let csv = 'Fecha,Día,Entrada,Salida,Almuerzo(min),Total Horas,Horas Nocturnas,Fin de Semana,Notas\n';
+  filtered.forEach(r => {
+    if(!r.exit) return;
+    const meal = parseInt(r.meal)||0;
+    let t = timeToMins(r.exit) - timeToMins(r.entry) - meal;
+    if(t < 0) t += 24*60;
+    const nm = calcNightMins(r.entry, r.exit, meal);
+    const wend = isWeekend(r.date);
+    const d = new Date(r.date+'T12:00:00');
+    const dayNames = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    csv += `${r.date},${dayNames[d.getDay()]},${r.entry},${r.exit},${meal},${(t/60).toFixed(2)},${(nm/60).toFixed(2)},${wend?'Sí':'No'},"${r.notes||''}"\n`;
+  });
+
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `Hospital del Día MediValle_${months[currentMonth]}_${currentYear}.csv`;
+  a.click();
+  showToast('📥 CSV descargado');
+}
+
+// ─── TOAST ─────────────────────────────────────────────────────────────
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ─── SERVICE WORKER ────────────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+// ─── PWA INSTALL ───────────────────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+document.getElementById('dismissInstall').addEventListener('click', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+</script>
+</body>
+</html>

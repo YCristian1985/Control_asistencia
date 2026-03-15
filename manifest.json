@@ -1,0 +1,17 @@
+{
+  "name": "Hospital del Día MediValle · Control de Asistencia",
+  "short_name": "Hospital del Día MediValle",
+  "description": "Control de horas trabajadas para enfermería",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f0f4f8",
+  "theme_color": "#0f4c75",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='36' fill='%230f4c75'/><text y='130' x='96' font-size='100' text-anchor='middle'>🩺</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
